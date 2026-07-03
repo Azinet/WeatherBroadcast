@@ -10,17 +10,20 @@ public class WeatherService : IWeatherService
     private readonly IWeatherRepository _weatherRepository;
     private readonly IMemoryCache _memoryCache;
     private readonly IWeatherPersistenceQueue _persistenceQueue;
+    private readonly ILogger<WeatherService> _logger;
 
     public WeatherService(
         IWeatherProvider weatherProvider,
         IWeatherRepository weatherRepository,
         IMemoryCache memoryCache,
-        IWeatherPersistenceQueue persistenceQueue)
+        IWeatherPersistenceQueue persistenceQueue,
+        ILogger<WeatherService> logger)
     {
         _weatherProvider = weatherProvider;
         _weatherRepository = weatherRepository;
         _memoryCache = memoryCache;
         _persistenceQueue = persistenceQueue;
+        _logger = logger;
     }
 
     public async Task<string> GetWeatherDetail(CancellationToken cancellationToken)
@@ -44,8 +47,9 @@ public class WeatherService : IWeatherService
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Weather API call failed. Falling back to cache or database.");
         }
 
         if (_memoryCache.TryGetValue(CacheKey, out string cachedJson))

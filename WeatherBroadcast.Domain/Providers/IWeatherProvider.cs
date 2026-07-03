@@ -1,4 +1,4 @@
-﻿namespace WeatherBroadcast.Infrastructure.Providers;
+namespace WeatherBroadcast.Domain.Providers;
 
 public interface IWeatherProvider
 {

@@ -17,7 +17,7 @@ namespace WeatherBroadcast.Api
             return builder.Build();
         }
 
-        public static WebApplication ConfigurePileLine(this WebApplication app)
+        public static WebApplication ConfigurePipeline(this WebApplication app)
         {
             if (!app.Environment.IsDevelopment())
             {

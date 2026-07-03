@@ -1,46 +1,46 @@
 # WeatherBroadcast
 
-REST API برای دریافت اطلاعات آب‌وهوا از [OpenMeteo](https://api.openmeteo.com/v1/forecast?latitude=52.52&longitude=13.41&hourly=temperature_2m)، ذخیره در SQL Server و برگرداندن همان JSON **بدون هیچ تغییری**.
+REST API that fetches weather data from [OpenMeteo](https://api.openmeteo.com/v1/forecast?latitude=52.52&longitude=13.41&hourly=temperature_2m), persists it in SQL Server, and returns the **exact same JSON** without modification.
 
-## ویژگی‌ها
+## Features
 
-- Controller-based API (بدون Minimal API)
-- Timeout کلاینت: **5 ثانیه**
-- در هر درخواست ابتدا وب‌سرویس صدا زده می‌شود
-- در صورت خطای API → fallback به cache و سپس آخرین رکورد DB
-- اولین درخواست بدون داده در DB و با خطای API → `null`
-- ذخیره در DB به صورت **Background Job** (بدون block کردن response)
-- خواندن از DB با `AsNoTracking`
+- Controller-based API (no Minimal API)
+- Client timeout: **5 seconds**
+- Every request calls the weather web service first
+- On API failure → fallback to cache, then the latest DB record
+- First request with no DB data and a failed API call → `null`
+- DB writes run as a **background job** (response is not blocked)
+- DB reads use `AsNoTracking`
 
-## ساختار پروژه
+## Project Structure
 
 ```
-WeatherBroadcast.Api            → لایه Presentation (Controllers)
-WeatherBroadcast.Application    → Business Logic (WeatherService)
-WeatherBroadcast.Infrastructure → Data Access, HttpClient, Background Jobs
-WeatherBroadcast.Domain         → Entities و Interfaces
-UnitTest                        → تست‌های واحد
+WeatherBroadcast.Api            → Presentation layer (Controllers)
+WeatherBroadcast.Application    → Business logic (WeatherService)
+WeatherBroadcast.Infrastructure → Data access, HttpClient, background jobs
+WeatherBroadcast.Domain         → Entities and interfaces
+UnitTest                        → Unit tests
 ```
 
-## منطق درخواست
+## Request Flow
 
 ```
 GET /api/weather
     │
-    ├─ API موفق (≤ 5s) ──→ cache + background save ──→ return JSON
+    ├─ API success (≤ 5s) ──→ cache + background save ──→ return JSON
     │
-    └─ API ناموفق
-           ├─ cache دارد ──→ return
-           ├─ DB دارد   ──→ cache warm + return
-           └─ هیچ‌کدام  ──→ null
+    └─ API failure
+           ├─ cache hit ──→ return
+           ├─ DB hit    ──→ warm cache + return
+           └─ none      ──→ null
 ```
 
-## پیش‌نیازها
+## Prerequisites
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - SQL Server
 
-## راه‌اندازی
+## Getting Started
 
 ```bash
 dotnet restore
@@ -56,21 +56,21 @@ Swagger: `https://localhost:<port>/swagger`
 
 ## API
 
-| Method | Route           | توضیح                          |
-|--------|-----------------|--------------------------------|
-| GET    | `/api/weather`  | دریافت JSON آب‌وهوا            |
+| Method | Route          | Description              |
+|--------|----------------|--------------------------|
+| GET    | `/api/weather` | Returns weather JSON     |
 
-**نمونه پاسخ:** همان JSON خام OpenMeteo با `Content-Type: application/json`
+**Response:** raw OpenMeteo JSON with `Content-Type: application/json`
 
-## تنظیمات
+## Configuration
 
 ### Development
 
-Connection string پیش‌فرض در `appsettings.Development.json` با `Trusted_Connection` تنظیم شده است.
+A default connection string with `Trusted_Connection` is set in `appsettings.Development.json`.
 
 ### Production
 
-Connection string را از طریق environment variable بدهید (نه داخل فایل config):
+Provide the connection string via an environment variable (not in config files):
 
 ```powershell
 # Windows PowerShell
@@ -82,7 +82,7 @@ $env:ConnectionStrings__WeatherBroadcastDbConnectionString="Server=...;Database=
 export ConnectionStrings__WeatherBroadcastDbConnectionString="Server=...;Database=WeatherBroadcast;User Id=...;Password=...;TrustServerCertificate=True;"
 ```
 
-## تست
+## Tests
 
 ```bash
 dotnet test UnitTest/UnitTest.csproj

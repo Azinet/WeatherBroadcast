@@ -2,7 +2,7 @@
 namespace WeatherBroadcast.Api.Controllers;
 
 [ApiController]
-public class ErrorController : Controller
+public class ErrorController : ControllerBase
 {
     [Route("/Error")]
     public IActionResult Error()

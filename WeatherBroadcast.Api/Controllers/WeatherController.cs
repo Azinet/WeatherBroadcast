@@ -1,26 +1,24 @@
 ﻿
+namespace WeatherBroadcast.Api.Controllers;
 
-namespace WeatherBroadcast.Api.Controllers
+[ApiController]
+[Route("api/[controller]")]
+public class WeatherController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class WeatherController : Controller
+    private readonly IWeatherService _weatherService;
+
+    public WeatherController(IWeatherService weatherService)
     {
-        private readonly IWeatherService _weatherService;
+        _weatherService = weatherService;
+    }
 
-        public WeatherController(IWeatherService weatherService)
-        {
-            _weatherService = weatherService;
-        }
+    [HttpGet]
+    public async Task<IActionResult> Get(CancellationToken cancellationToken)
+    {
+        var json = await _weatherService.GetWeatherDetail(cancellationToken);
+        if (json is null)
+            return Ok(null);
 
-        [HttpGet]
-        public async Task<IActionResult> Get(CancellationToken cancellationToken)
-        {
-            var json = await _weatherService.GetWeatherDetail(cancellationToken);
-            if (json is null)
-                return Ok(null);
-
-            return Content(json, "application/json");
-        }
+        return Content(json, "application/json");
     }
 }
