@@ -34,6 +34,6 @@ public static class Dependencies
         services.AddScoped<IWeatherRepository, WeatherRepository>();
         services.AddScoped<IWeatherProvider, WeatherProvider>();
         services.AddDbContext<WeatherBroadcastDbContext>(options =>
-            options.UseSqlServer(connectionString));
+            options.UseWeatherBroadcastSqlServer(connectionString));
     }
 }
