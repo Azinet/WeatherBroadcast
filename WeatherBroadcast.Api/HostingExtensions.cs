@@ -21,18 +21,17 @@ namespace WeatherBroadcast.Api
         {
             if (!app.Environment.IsDevelopment())
             {
-                app.UseExceptionHandler("/Error");
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
             app.UseRouting();
-            app.MapControllers();
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
                 c.SwaggerEndpoint("/swagger/v1/swagger.json", "WeatherBroadcastWebAPI");
             });
+            app.MapControllers();
             return app;
         }
     }

@@ -66,11 +66,13 @@ Swagger: `https://localhost:<port>/swagger`
 
 ### Development
 
-A default connection string with `Trusted_Connection` is set in `appsettings.Development.json`.
+A default connection string for **LocalDB** is set in `appsettings.Development.json`:
 
-### Production
+```
+Server=(localdb)\MSSQLLocalDB;Database=WeatherBroadcast;Trusted_Connection=True;TrustServerCertificate=True;
+```
 
-Provide the connection string via an environment variable (not in config files):
+For staging/production, set the connection string via environment variable (Kubernetes internal hostnames like `*.svc` only work inside the cluster):
 
 ```powershell
 # Windows PowerShell
