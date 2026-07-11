@@ -1,7 +1,9 @@
 ﻿using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using WeatherBroadcast.Domain.BackgroundJobs;
 using WeatherBroadcast.Infrastructure.BackgroundJobs;
+using WeatherBroadcast.Infrastructure.Configuration;
 
 namespace WeatherBroadcast.Infrastructure;
 
@@ -16,6 +18,13 @@ public static class Dependencies
                 "Connection string 'WeatherBroadcastDbConnectionString' is not configured. " +
                 "Set it via appsettings or environment variable ConnectionStrings__WeatherBroadcastDbConnectionString.");
         }
+
+        services.AddOptions<WeatherApiConfig>()
+            .Bind(appSettings.GetSection(WeatherApiConfig.SectionName))
+            .Validate(
+                config => !string.IsNullOrWhiteSpace(config.Url),
+                $"{WeatherApiConfig.SectionName}:Url is not configured.")
+            .ValidateOnStart();
 
         services.AddHttpClient("weatherService", client =>
         {
