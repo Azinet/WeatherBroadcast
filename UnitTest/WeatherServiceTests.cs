@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using WeatherBroadcast.Application.Services;
-using WeatherBroadcast.Domain.BackgroundJobs;
 using WeatherBroadcast.Domain.Entities;
 using WeatherBroadcast.Domain.Providers;
 using WeatherBroadcast.Domain.Repositories;
@@ -14,19 +14,18 @@ public class WeatherServiceTests
     private const string CachedDbJson = "{\"latitude\":52.52,\"source\":\"db\"}";
 
     [Fact]
-    public async Task GetWeatherDetail_WhenApiSucceeds_ReturnsFreshJsonAndEnqueuesPersistence()
+    public async Task GetWeatherDetail_WhenApiSucceeds_ReturnsFreshJsonAndPersistsInBackground()
     {
-        var queue = new FakePersistenceQueue();
         var repository = new FakeWeatherRepository();
         var service = CreateService(
             provider: _ => Task.FromResult(FreshJson),
-            repository: repository,
-            queue: queue);
+            repository: repository);
 
         var result = await service.GetWeatherDetail(CancellationToken.None);
+        await repository.WaitForAddAsync();
 
         Assert.Equal(FreshJson, result);
-        Assert.Equal(FreshJson, queue.LastEnqueued);
+        Assert.Equal(FreshJson, repository.LastAdded?.JsonFile);
     }
 
     [Fact]
@@ -56,14 +55,13 @@ public class WeatherServiceTests
 
     private static WeatherService CreateService(
         Func<CancellationToken, Task<string>> provider,
-        FakeWeatherRepository repository,
-        FakePersistenceQueue? queue = null)
+        FakeWeatherRepository repository)
     {
         return new WeatherService(
             new FakeWeatherProvider(provider),
             repository,
             new MemoryCache(new MemoryCacheOptions()),
-            queue ?? new FakePersistenceQueue(),
+            new FakeServiceScopeFactory(repository),
             NullLogger<WeatherService>.Instance);
     }
 
@@ -75,18 +73,42 @@ public class WeatherServiceTests
 
     private sealed class FakeWeatherRepository : IWeatherRepository
     {
+        private readonly TaskCompletionSource _addCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public string? LatestJson { get; set; }
 
-        public Task AddAsync(WeatherData data) => Task.CompletedTask;
+        public WeatherData? LastAdded { get; private set; }
+
+        public Task AddAsync(WeatherData data)
+        {
+            LastAdded = data;
+            _addCompleted.TrySetResult();
+            return Task.CompletedTask;
+        }
 
         public Task<string> GetLatestJsonAsync(CancellationToken cancellationToken) =>
             Task.FromResult(LatestJson!);
+
+        public Task WaitForAddAsync() => _addCompleted.Task;
     }
 
-    private sealed class FakePersistenceQueue : IWeatherPersistenceQueue
+    private sealed class FakeServiceScopeFactory(FakeWeatherRepository repository) : IServiceScopeFactory
     {
-        public string? LastEnqueued { get; private set; }
+        public IServiceScope CreateScope() => new FakeServiceScope(repository);
+    }
 
-        public void Enqueue(string json) => LastEnqueued = json;
+    private sealed class FakeServiceScope(FakeWeatherRepository repository) : IServiceScope
+    {
+        public IServiceProvider ServiceProvider { get; } = new FakeServiceProvider(repository);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class FakeServiceProvider(FakeWeatherRepository repository) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(IWeatherRepository) ? repository : null;
     }
 }

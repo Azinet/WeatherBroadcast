@@ -1,8 +1,4 @@
-﻿using System.Threading.Channels;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using WeatherBroadcast.Domain.BackgroundJobs;
-using WeatherBroadcast.Infrastructure.BackgroundJobs;
+﻿using Microsoft.Extensions.Options;
 using WeatherBroadcast.Infrastructure.Configuration;
 
 namespace WeatherBroadcast.Infrastructure;
@@ -32,13 +28,6 @@ public static class Dependencies
         });
 
         services.AddMemoryCache();
-        services.AddSingleton(Channel.CreateUnbounded<string>(new UnboundedChannelOptions
-        {
-            SingleReader = true,
-            SingleWriter = false
-        }));
-        services.AddSingleton<IWeatherPersistenceQueue, WeatherPersistenceQueue>();
-        services.AddHostedService<WeatherPersistenceBackgroundService>();
 
         services.AddScoped<IWeatherRepository, WeatherRepository>();
         services.AddScoped<IWeatherProvider, WeatherProvider>();

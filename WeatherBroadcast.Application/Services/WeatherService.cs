@@ -9,20 +9,20 @@ public class WeatherService : IWeatherService
     private readonly IWeatherProvider _weatherProvider;
     private readonly IWeatherRepository _weatherRepository;
     private readonly IMemoryCache _memoryCache;
-    private readonly IWeatherPersistenceQueue _persistenceQueue;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<WeatherService> _logger;
 
     public WeatherService(
         IWeatherProvider weatherProvider,
         IWeatherRepository weatherRepository,
         IMemoryCache memoryCache,
-        IWeatherPersistenceQueue persistenceQueue,
+        IServiceScopeFactory scopeFactory,
         ILogger<WeatherService> logger)
     {
         _weatherProvider = weatherProvider;
         _weatherRepository = weatherRepository;
         _memoryCache = memoryCache;
-        _persistenceQueue = persistenceQueue;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -39,7 +39,19 @@ public class WeatherService : IWeatherService
             if (!string.IsNullOrWhiteSpace(freshJson))
             {
                 _memoryCache.Set(CacheKey, freshJson);
-                _persistenceQueue.Enqueue(freshJson);
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        var repository = scope.ServiceProvider.GetRequiredService<IWeatherRepository>();
+                        await repository.AddAsync(new WeatherData { JsonFile = freshJson });
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to persist weather data in background.");
+                    }
+                });
                 return freshJson;
             }
         }
